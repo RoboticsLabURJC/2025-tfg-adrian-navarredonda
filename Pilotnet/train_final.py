@@ -171,18 +171,23 @@ if __name__ == "__main__":
         transforms.Normalize(mean=[0.5, 0.5, 0.5], std=[0.5, 0.5, 0.5]),
     ])
 
-    train_dataset = PilotNetDataset(
-        args.data_dir,
-        mirrored=False,
-        transform=COMMON_TF,
-        preprocessing=args.preprocess
-    )
-    val_dataset = PilotNetDataset(
-        args.val_dir,
-        mirrored=False,
-        transform=COMMON_TF,
-        preprocessing=args.preprocess
-    )
+    IMAGE_COLUMN = "cones_ohe"  # mask_path, rgb_path, cones_ohe, bb_box_ohe o spline_ohe
+
+    train_dataset = PilotNetDataset(args.data_dir, mirrored=False, transform=COMMON_TF, image_column=IMAGE_COLUMN)
+    val_dataset = PilotNetDataset(args.val_dir, mirrored=False, transform=COMMON_TF, image_column=IMAGE_COLUMN)
+
+    # train_dataset = PilotNetDataset(
+    #     args.data_dir,
+    #     mirrored=False,
+    #     transform=COMMON_TF,
+    #     preprocessing=args.preprocess
+    # )
+    # val_dataset = PilotNetDataset(
+    #     args.val_dir,
+    #     mirrored=False,
+    #     transform=COMMON_TF,
+    #     preprocessing=args.preprocess
+    # )
 
     print(f"train: {len(train_dataset)}  |  val: {len(val_dataset)}")
     
@@ -337,13 +342,8 @@ if __name__ == "__main__":
         if overlap:
             print(f"[WARN] Estas carpetas están en train y test a la vez: {sorted(overlap)}")
 
-    test_set = PilotNetDataset(
-        test_dirs,
-        mirrored=False,
-        transform=COMMON_TF,
-        preprocessing=args.preprocess
-    )
-    test_loader = DataLoader(test_set, batch_size=batch_size, shuffle=False)
+    test_dataset = PilotNetDataset(test_dirs, mirrored=False, transform=COMMON_TF, image_column=IMAGE_COLUMN)
+    test_loader = DataLoader(test_dataset, batch_size=batch_size, shuffle=False)
 
     print("Check performance on testset")
     pilotModel.eval()
@@ -509,7 +509,7 @@ if __name__ == "__main__":
     torch.save(pilotModel.state_dict(), os.path.join(model_save_dir, f'pilot_net_model_deepracer_{random_seed}.pth'))
 
     net_file_name = "mynet_deepracer_gpu.onnx" if torch.cuda.is_available() else "mynet_deepracer.onnx"
-    dummy_input = torch.randn(1, 3, 66, 200, device=device)
+    dummy_input = torch.randn(1, 2, 66, 200, device=device)
     pilotModel = pilotModel.to(device)
 
     torch.onnx.export(
