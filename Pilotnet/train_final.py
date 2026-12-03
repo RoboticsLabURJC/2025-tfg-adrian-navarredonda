@@ -236,6 +236,9 @@ if __name__ == "__main__":
     best_train_loss = None
     best_val_mse = None
 
+    train_mse_history = []
+    val_mse_history = []
+
 
     print("*********** Training Started ************")
     for epoch in range(last_epoch, num_epochs):
@@ -268,7 +271,9 @@ if __name__ == "__main__":
         with open(os.path.join(model_save_dir, 'args.json'), 'w') as fp:
             json.dump({'last_epoch': epoch}, fp)
 
-        writer.add_scalar("performance/train_loss", train_loss/len(train_loader), epoch+1)
+        avg_train_loss = train_loss / len(train_loader)
+        train_mse_history.append(avg_train_loss)
+        writer.add_scalar("performance/train_loss", avg_train_loss, epoch+1)
 
         # Validation
         pilotModel.eval()
@@ -283,6 +288,7 @@ if __name__ == "__main__":
                 val_mae += criterion_mae(outputs, labels).item()
 
         val_mse /= len(val_loader)
+        val_mse_history.append(val_mse)
         val_mae /= len(val_loader)
 
         writer.add_scalar("performance/valid_mse", val_mse, epoch+1)
@@ -332,6 +338,27 @@ if __name__ == "__main__":
         writer.add_figure("bars/train_val_epoch_percent_rmse", 
         fig_epoch_bars_pct, global_step=epoch+1)
         plt.close(fig_epoch_bars_pct)
+
+    # ---- Training vs Validation MSE ----
+    fig, ax = plt.subplots(figsize=(9, 5), dpi=150)
+
+    epochs = range(1, len(train_mse_history) + 1)
+
+    ax.plot(epochs, train_mse_history, label="Training MSE", linewidth=1.8)
+    ax.plot(epochs, val_mse_history, label="Validation MSE", linewidth=1.8)
+
+    ax.set_xlabel("Epoch")
+    ax.set_ylabel("MSE")
+    ax.set_title("Training vs Validation MSE")
+    ax.legend()
+    ax.grid(True, alpha=0.3)
+
+    fig.tight_layout()
+    fig.savefig(os.path.join(base_dir, "mse_train_val.png"), dpi=150)
+    writer.add_figure("performance/train_val_mse", fig)
+    plt.close(fig)
+
+    print(f"[OK] Gráfica MSE guardada en: {os.path.join(base_dir, 'mse_train_val.png')}")
 
     # TEST
     pilotModel = best_model
